@@ -39,6 +39,7 @@ install(
 
 install(PROGRAMS
   scripts/detected_dock_pose_publisher.py
+  scripts/dock_tour.py
   scripts/mpu6500_node.py
   scripts/lidar_toggle.py
   scripts/lift_joy.py

@@ -13,6 +13,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.duration import Duration
 from geometry_msgs.msg import PoseStamped
+from rcl_interfaces.msg import SetParametersResult
 import tf2_ros
 from tf2_ros import TransformException
 
@@ -61,11 +62,25 @@ class DetectedDockPosePublisher(Node):
 
         self.timer = self.create_timer(1.0 / rate, self.timer_callback)
 
+        # tag_frame mozna zmienic w locie (np. skrypt misji przed dokowaniem
+        # do innego docka): ros2 param set /detected_dock_pose_publisher tag_frame dock_tag_1
+        self.add_on_set_parameters_callback(self.on_params)
+
         self.get_logger().info(
             f"Nasłuchuję transformacji '{self.camera_frame}' -> '{self.tag_frame}', "
             f"publikuję na 'detected_dock_pose' z częstotliwością {rate} Hz "
             f"(odrzucanie skoków orientacji > {self.get_parameter('max_angle_jump_deg').value}°)"
         )
+
+    def on_params(self, params):
+        for p in params:
+            if p.name == 'tag_frame' and p.value != self.tag_frame:
+                self.tag_frame = p.value
+                # Nowy tag = nowa orientacja, nie porownujemy ze starym
+                self.last_orientation = None
+                self.reject_streak = 0
+                self.get_logger().info(f"Przelaczono na tag '{self.tag_frame}'")
+        return SetParametersResult(successful=True)
 
     def timer_callback(self):
         try:

@@ -5,9 +5,9 @@
 
     # Nazwy i rozmiary poszczegolnych tagow (opcjonalne nadpisanie 'size' powyzej)
     tag:
-      ids: [0]
-      frames: ["dock_tag"]
-      sizes: [0.08]
+      ids: [0, 1]
+      frames: ["dock_tag", "dock_tag_1"]
+      sizes: [0.08, 0.08]
 
     max_hamming: 0
     detector:
