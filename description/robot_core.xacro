@@ -59,11 +59,20 @@
     </joint>
 
     <link name="chassis">
+        <!-- Wizualizacja z modelu CAD (meshes/, uproszczone, wspolrzedne base_link w metrach).
+             Kolizja zostaje prostym boxem. -->
         <visual>
+            <origin xyz="0 0 -0.060" rpy="0 0 0"/>
             <geometry>
-                <box size="0.530 0.326 0.080"/>
+                <mesh filename="package://my_bot/meshes/korpus.obj"/>
             </geometry>
-            <material name="white"/>
+        </visual>
+
+        <visual>
+            <origin xyz="0 0 -0.060" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://my_bot/meshes/rplidar.obj"/>
+            </geometry>
         </visual>
 
         <collision>
@@ -72,8 +81,8 @@
             </geometry>
         </collision>
 
-        <!-- 4.85 kg - podwozie z akumulatorem, RPi, elektronika (6 kg calosc minus pozostale elementy) -->
-        <xacro:inertial_box mass="4.85" x="0.530" y="0.326" z="0.080">
+        <!-- 4.25 kg - podwozie z akumulatorem, RPi, elektronika (6 kg calosc minus pozostale elementy, w tym podnosnik 0.6 kg) -->
+        <xacro:inertial_box mass="4.25" x="0.530" y="0.326" z="0.080">
             <origin xyz="0 0 0" rpy="0 0 0"/>
         </xacro:inertial_box>
     </link>
@@ -88,11 +97,12 @@
     </joint>
 
     <link name="left_wheel">
+        <!-- mesh kola ma os wzdluz y base_link, origin cofa obrot jointa -->
         <visual>
+            <origin xyz="0 0 0" rpy="1.5708 0 0"/>
             <geometry>
-                <cylinder radius="0.045" length="0.022"/>
+                <mesh filename="package://my_bot/meshes/kolo_lewe.obj"/>
             </geometry>
-            <material name="blue"/>
         </visual>
 
         <collision>
@@ -121,11 +131,12 @@
     </joint>
 
     <link name="right_wheel">
+        <!-- mesh kola ma os wzdluz y base_link, origin cofa obrot jointa -->
         <visual>
+            <origin xyz="0 0 0" rpy="-1.5708 0 0"/>
             <geometry>
-                <cylinder radius="0.045" length="0.022"/>
+                <mesh filename="package://my_bot/meshes/kolo_prawe.obj"/>
             </geometry>
-            <material name="blue"/>
         </visual>
 
         <collision>
@@ -223,14 +234,8 @@
         <origin xyz="-0.210 0 0.235"/>
     </joint>
 
+    <!-- maszt widoczny w meshu korpusu, tu zostaje tylko kolizja i masa -->
     <link name="mast">
-        <visual>
-            <geometry>
-                <box size="0.060 0.040 0.360"/>
-            </geometry>
-            <material name="grey"/>
-        </visual>
-
         <collision>
             <geometry>
                 <box size="0.060 0.040 0.360"/>
@@ -241,5 +246,62 @@
             <origin xyz="0 0 0" rpy="0 0 0"/>
         </xacro:inertial_box>
     </link>
+
+    <!--
+    Podnosnik (2 silowniki liniowe), skok 0.030 m w gore.
+    Mesh podnosnik_dol.obj jest w ukladzie base_link (pozycja dolna), wiec joint ma origin 0.
+    Gorna rama 0.342 x 0.240, wierzch 0.1272 m nad podloga w pozycji dolnej (0.1572 w gornej).
+    W symulacji joint przesuwny sterowany predkoscia (lift_cont, scripts/lift_sim.py).
+    Na prawdziwym robocie joint staly (brak odczytu pozycji), lift_up wybiera pozycje do RViz.
+    -->
+
+    <xacro:if value="$(arg sim_mode)">
+        <joint name="lift_joint" type="prismatic">
+            <parent link="base_link"/>
+            <child link="lift"/>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <axis xyz="0 0 1"/>
+            <!-- twarde limity poza skokiem, bo DART zakleszcza joint sterowany predkoscia na limicie.
+                 Krancowki 0 i 0.030 pilnuje scripts/lift_sim.py -->
+            <limit lower="-0.005" upper="0.035" effort="500.0" velocity="0.05"/>
+        </joint>
+    </xacro:if>
+    <xacro:unless value="$(arg sim_mode)">
+        <joint name="lift_joint" type="fixed">
+            <parent link="base_link"/>
+            <child link="lift"/>
+            <xacro:if value="$(arg lift_up)">
+                <origin xyz="0 0 0.030" rpy="0 0 0"/>
+            </xacro:if>
+            <xacro:unless value="$(arg lift_up)">
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+            </xacro:unless>
+        </joint>
+    </xacro:unless>
+
+    <link name="lift">
+        <visual>
+            <geometry>
+                <mesh filename="package://my_bot/meshes/podnosnik_dol.obj"/>
+            </geometry>
+        </visual>
+
+        <!-- kolizja tylko gornej ramy (na niej lezy ladunek) -->
+        <collision>
+            <origin xyz="0 0 0.1132" rpy="0 0 0"/>
+            <geometry>
+                <box size="0.342 0.240 0.028"/>
+            </geometry>
+        </collision>
+
+        <xacro:inertial_box mass="0.6" x="0.342" y="0.240" z="0.028">
+            <origin xyz="0 0 0.1132" rpy="0 0 0"/>
+        </xacro:inertial_box>
+    </link>
+
+    <gazebo reference="lift">
+        <mu1>0.8</mu1>
+        <mu2>0.8</mu2>
+    </gazebo>
 
 </robot>

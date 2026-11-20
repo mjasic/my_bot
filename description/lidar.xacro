@@ -17,13 +17,7 @@
 
     <link name="laser_frame">
 
-        <visual>
-            <origin xyz="0 0 -0.0175" rpy="0 0 0"/>
-            <geometry>
-                <cylinder radius="0.036" length="0.035"/>
-            </geometry>
-            <material name="red"/>
-        </visual>
+        <!-- wizualizacja lidara jest w meshu rplidar.obj (link chassis) -->
 
         <collision>
             <origin xyz="0 0 -0.0175" rpy="0 0 0"/>

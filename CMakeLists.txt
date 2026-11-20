@@ -33,7 +33,7 @@ if(BUILD_TESTING)
 endif()
 
 install(
-  DIRECTORY config description launch maps worlds
+  DIRECTORY config description launch maps meshes worlds
   DESTINATION share/${PROJECT_NAME}
 )
 
@@ -43,6 +43,7 @@ install(PROGRAMS
   scripts/mpu6500_node.py
   scripts/lidar_toggle.py
   scripts/lift_joy.py
+  scripts/lift_sim.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

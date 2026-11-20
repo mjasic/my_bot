@@ -17,5 +17,7 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <!-- Gazebo znajdzie meshe (package:// -> model://my_bot) -->
+    <gazebo_ros gazebo_model_path="${prefix}/../"/>
   </export>
 </package>

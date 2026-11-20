@@ -186,9 +186,32 @@ def generate_launch_description():
         arguments=['joint_broad'],
     )
 
+    lift_spawner = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['lift_cont'],
+    )
+
     delayed_controllers = TimerAction(
         period=5.0,
-        actions=[diff_drive_spawner, joint_broad_spawner]
+        actions=[diff_drive_spawner, joint_broad_spawner, lift_spawner]
+    )
+
+    # =========================
+    # WINDA - pad (krzyzak, os 7) -> /lift_cmd -> lift_sim -> lift_cont
+    # =========================
+    lift_joy = Node(
+        package='my_bot',
+        executable='lift_joy.py',
+        name='lift_joy',
+        output='screen'
+    )
+
+    lift_sim = Node(
+        package='my_bot',
+        executable='lift_sim.py',
+        name='lift_sim',
+        output='screen'
     )
 
     return LaunchDescription([
@@ -200,6 +223,8 @@ def generate_launch_description():
         image_bridge,
         delayed_spawn,
         delayed_controllers,
+        lift_joy,
+        lift_sim,
         delayed_apriltag,
         delayed_dock_pose_publisher
     ])

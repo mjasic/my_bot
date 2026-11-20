@@ -2,6 +2,8 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robot">
 
     <xacro:arg name="sim_mode" default="false" />
+    <!-- pozycja podnosnika w RViz na prawdziwym robocie (true = gorna, +3 cm), w sim podnosnik jest ruchomy -->
+    <xacro:arg name="lift_up" default="false" />
 
     <xacro:include filename="robot_core.xacro"/>
     <xacro:include filename="$(find my_bot)/description/ros2_control.xacro" />
