@@ -31,7 +31,9 @@ def generate_launch_description():
     # =========================
     # GAZEBO
     # =========================
-    # headless:=true - sam serwer gz bez okna (kamera dalej renderuje, --headless-rendering przez EGL)
+    # headless:=true - sam serwer gz bez okna. Renderuje przez GLX na biezacym ekranie (wymaga DISPLAY).
+    # NIE dodawac --headless-rendering: przez EGL na nouveau/Intel gpu_lidar gubi czesc obiektow
+    # (45 zamiast 119 trafien), AMCL odplywa o 0.4 m i dokowanie sie nie udaje (2026-12-28).
     headless_arg = DeclareLaunchArgument(
         'headless', default_value='false',
         description='Gazebo bez GUI (tylko serwer)'
@@ -39,7 +41,7 @@ def generate_launch_description():
 
     def gazebo_launch(context):
         headless = LaunchConfiguration('headless').perform(context).lower() in ('1', 'true')
-        args = '-r -s --headless-rendering ' if headless else '-r '
+        args = '-r -s ' if headless else '-r '
         return [IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(
