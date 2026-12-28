@@ -223,26 +223,25 @@
     </gazebo>
 
     <!--
-    Maszt na tyle robota - 60 mm (x) x 40 mm (y), dlugosc 0.360 m.
-    Dol 0.055 m (schowany w podwoziu), gora 0.415 m. Srodek x = -0.210.
-    Na szczycie stoi lidar, nizej Kinect.
+    Maszt na tyle robota (model ROBOT2, 2026-12-28) - rama 0.071 (x) x 0.096 (y),
+    od plyty 0.100 do 0.360 m, x od -0.262 do -0.191. Na szczycie obudowa Kinecta i lidar.
     -->
 
     <joint name="mast_joint" type="fixed">
         <parent link="base_link"/>
         <child link="mast"/>
-        <origin xyz="-0.210 0 0.235"/>
+        <origin xyz="-0.2265 0 0.230"/>
     </joint>
 
     <!-- maszt widoczny w meshu korpusu, tu zostaje tylko kolizja i masa -->
     <link name="mast">
         <collision>
             <geometry>
-                <box size="0.060 0.040 0.360"/>
+                <box size="0.071 0.096 0.260"/>
             </geometry>
         </collision>
 
-        <xacro:inertial_box mass="0.15" x="0.060" y="0.040" z="0.360">
+        <xacro:inertial_box mass="0.15" x="0.071" y="0.096" z="0.260">
             <origin xyz="0 0 0" rpy="0 0 0"/>
         </xacro:inertial_box>
     </link>
@@ -250,7 +249,9 @@
     <!--
     Podnosnik (2 silowniki liniowe), skok 0.030 m w gore.
     Mesh podnosnik_dol.obj jest w ukladzie base_link (pozycja dolna), wiec joint ma origin 0.
-    Gorna rama 0.342 x 0.240, wierzch 0.1272 m nad podloga w pozycji dolnej (0.1572 w gornej).
+    Model ROBOT2 - gorna rama 0.302 x 0.240 (z 0.099-0.119), na niej 2 szyny klinowe
+    y 0.090-0.120 z kazdej strony, wierzch 0.1362 m w pozycji dolnej (0.1662 w gornej).
+    Na szynach lezy platforma (rowek V w plozach), models/platforma.
     W symulacji joint przesuwny sterowany predkoscia (lift_cont, scripts/lift_sim.py).
     Na prawdziwym robocie joint staly (brak odczytu pozycji), lift_up wybiera pozycje do RViz.
     -->
@@ -286,16 +287,30 @@
             </geometry>
         </visual>
 
-        <!-- kolizja tylko gornej ramy (na niej lezy ladunek) -->
-        <collision>
-            <origin xyz="0 0 0.1132" rpy="0 0 0"/>
+        <!-- kolizja gornej ramy i szyn klinowych (na szynach lezy platforma) -->
+        <collision name="lift_rama">
+            <origin xyz="0 0 0.109" rpy="0 0 0"/>
             <geometry>
-                <box size="0.342 0.240 0.028"/>
+                <box size="0.302 0.240 0.020"/>
             </geometry>
         </collision>
 
-        <xacro:inertial_box mass="0.6" x="0.342" y="0.240" z="0.028">
-            <origin xyz="0 0 0.1132" rpy="0 0 0"/>
+        <collision name="lift_szyna_l">
+            <origin xyz="0 0.105 0.1276" rpy="0 0 0"/>
+            <geometry>
+                <box size="0.262 0.030 0.0172"/>
+            </geometry>
+        </collision>
+
+        <collision name="lift_szyna_p">
+            <origin xyz="0 -0.105 0.1276" rpy="0 0 0"/>
+            <geometry>
+                <box size="0.262 0.030 0.0172"/>
+            </geometry>
+        </collision>
+
+        <xacro:inertial_box mass="0.6" x="0.302" y="0.240" z="0.020">
+            <origin xyz="0 0 0.109" rpy="0 0 0"/>
         </xacro:inertial_box>
     </link>
 

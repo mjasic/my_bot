@@ -313,11 +313,13 @@
       <name>apriltag_36h11_0</name>
       <pose>1.8 0.20000000000000001 0.14999999999999999 0 0 0</pose>
     </include>
-    <!-- drugi dock: tag id 1 na wschodniej scianie box (x=1.2025), robot podjezdza patrzac w -X -->
+    <!-- stacja do odstawiania platformy (dock stacja_1) przy wschodniej scianie box (x=1.2025).
+         Uklad stacji = base_link zadokowanego robota (robot patrzy w -X), tag id 1 na tabliczce
+         0.53 m przed nim - x 1.225, tabliczka 1.5 cm od sciany. -->
     <include>
-      <uri>file:///home/mjasic/dev_ws/src/my_bot/models/apriltag_36h11_1</uri>
-      <name>apriltag_36h11_1</name>
-      <pose>1.205 2.034 0.15 0 0 3.14159</pose>
+      <uri>file:///home/mjasic/dev_ws/src/my_bot/models/stacja_platformy</uri>
+      <name>stacja_platformy</name>
+      <pose>1.755 2.034 0 0 0 3.14159</pose>
     </include>
     <light name='sun' type='directional'>
       <pose>0 0 10 0 0 0</pose>

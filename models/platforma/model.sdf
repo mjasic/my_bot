@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="platforma">
+    <!--
+      Platforma do przenoszenia (CAD ROBOT2/platforma_do_przenoszenia), 0.30 x 0.34 m.
+      Uklad: srodek ramy w xy, z = 0 spod ploz.
+      Ploza ma od spodu rowek V (wierzcholek 0.011 nad spodem), w ktory wchodzi klinowa
+      szyna windy - w kolizji ploza zaczyna sie od wierzcholka rowka (z 0.011),
+      wiec platforma lezy na szynie na tej samej wysokosci co w CAD.
+      Rama (profil 20x20) z 0.029-0.049 opiera sie na polkach stacji.
+      Masa przyjeta 0.7 kg (do zmierzenia).
+    -->
+    <link name="platforma_link">
+      <inertial>
+        <pose>0 0 0.030 0 0 0</pose>
+        <mass>0.7</mass>
+        <inertia>
+          <ixx>0.00689</ixx><iyy>0.00540</iyy><izz>0.01200</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+
+      <visual name="platforma_visual">
+        <geometry>
+          <mesh><uri>meshes/platforma.obj</uri></mesh>
+        </geometry>
+      </visual>
+
+      <collision name="ploza_l"><pose>0 0.095 0.020 0 0 0</pose>
+        <geometry><box><size>0.300 0.050 0.018</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface></collision>
+      <collision name="ploza_p"><pose>0 -0.095 0.020 0 0 0</pose>
+        <geometry><box><size>0.300 0.050 0.018</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface></collision>
+
+      <collision name="rama_l"><pose>0 0.160 0.039 0 0 0</pose>
+        <geometry><box><size>0.300 0.020 0.020</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface></collision>
+      <collision name="rama_p"><pose>0 -0.160 0.039 0 0 0</pose>
+        <geometry><box><size>0.300 0.020 0.020</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface></collision>
+      <collision name="rama_przod"><pose>0.140 0 0.039 0 0 0</pose>
+        <geometry><box><size>0.020 0.300 0.020</size></box></geometry></collision>
+      <collision name="rama_tyl"><pose>-0.140 0 0.039 0 0 0</pose>
+        <geometry><box><size>0.020 0.300 0.020</size></box></geometry></collision>
+    </link>
+  </model>
+</sdf>

@@ -9,8 +9,9 @@ wszystkich dockow.
 Uzycie (po uruchomieniu sim/robota + Nav2 i ustawieniu pozycji AMCL):
     ros2 run my_bot dock_tour.py
     ros2 run my_bot dock_tour.py --ros-args -p start_docked:=true   # robot stoi w docku
-    ros2 run my_bot dock_tour.py --ros-args -p docks:="['home_dock','dock_1']" \
-        -p tags:="['dock_tag','dock_tag_1']" -p loops:=2 -p pause:=3.0
+    ros2 run my_bot dock_tour.py --ros-args -p docks:="['home_dock','stacja_1']" \
+        -p tags:="['dock_tag','dock_tag_1']" -p types:="['simple_charging_dock','platform_station']" \
+        -p loops:=2 -p pause:=3.0
 """
 
 import time
@@ -27,8 +28,10 @@ from geometry_msgs.msg import PoseStamped
 class DockTour(Node):
     def __init__(self):
         super().__init__('dock_tour')
-        self.declare_parameter('docks', ['home_dock', 'dock_1'])
+        self.declare_parameter('docks', ['home_dock', 'stacja_1'])
         self.declare_parameter('tags', ['dock_tag', 'dock_tag_1'])
+        # typ (plugin) kazdego docka - potrzebny do undocku
+        self.declare_parameter('types', ['simple_charging_dock', 'platform_station'])
         self.declare_parameter('loops', 1)
         self.declare_parameter('pause', 2.0)  # postoj w docku [s]
         self.declare_parameter('bridge_node', 'detected_dock_pose_publisher')
@@ -98,9 +101,9 @@ class DockTour(Node):
             f'{r.error_msg if r else ""}')
         return False
 
-    def undock(self):
+    def undock(self, dock_type='simple_charging_dock'):
         g = UndockRobot.Goal()
-        g.dock_type = 'simple_charging_dock'
+        g.dock_type = dock_type
         g.max_undocking_time = 30.0
         r = self.run_action(self.undock_ac, g, 'undock')
         if r and r.success:
@@ -113,10 +116,11 @@ class DockTour(Node):
     def run(self):
         docks = list(self.get_parameter('docks').value)
         tags = list(self.get_parameter('tags').value)
+        types = list(self.get_parameter('types').value)
         loops = self.get_parameter('loops').value
         pause = self.get_parameter('pause').value
-        if len(docks) != len(tags):
-            self.get_logger().error('docks i tags musza miec te sama dlugosc')
+        if not (len(docks) == len(tags) == len(types)):
+            self.get_logger().error('docks, tags i types musza miec te sama dlugosc')
             return False
 
         for c in (self.dock_ac, self.undock_ac):
@@ -125,16 +129,18 @@ class DockTour(Node):
                 return False
 
         docked = self.get_parameter('start_docked').value
+        last_type = types[-1]  # start_docked: robot stoi w ostatnim docku z listy
         for lap in range(loops):
-            for dock_id, tag in zip(docks, tags):
+            for dock_id, tag, dock_type in zip(docks, tags, types):
                 if docked:
-                    if not self.undock():
+                    if not self.undock(last_type):
                         return False
                     docked = False
                 self.get_logger().info(f'[okrazenie {lap + 1}/{loops}] -> {dock_id} ({tag})')
                 if not self.set_tag(tag) or not self.dock(dock_id):
                     return False
                 docked = True
+                last_type = dock_type
                 self.report_tag()
                 time.sleep(pause)
         self.get_logger().info('Misja zakonczona')

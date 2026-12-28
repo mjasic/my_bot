@@ -1,0 +1,96 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="stacja_platformy">
+    <static>true</static>
+
+    <!--
+      Stacja do odstawiania platformy (CAD ROBOT2/stacja_do_odstawiania_platformy).
+      Uklad modelu = base_link zadokowanego robota: x do przodu robota, z = 0 podloga.
+      Robot wjezdza przodem od strony -x z winda w gorze (spod ramy platformy 0.184),
+      opuszcza winde - rama platformy siada na polkach (wierzch 0.175) - i cofa sie.
+
+      Kolizje to proste bryly z wymiarow CAD:
+        slupki 20x20 do 0.200, belki boczne i poprzeczka z przodu na 0.136-0.156,
+        polki y 0.150-0.200 na 0.165-0.175, skos wspornika uproszczony do scianki
+        od y 0.183 (luz boczny ramy platformy ok. 1.3 cm na strone).
+      Tabliczka z AprilTagiem (id 1, frame dock_tag_1) przed stacja: srodek taga
+      x 0.530, z 0.055 (wysokosc obiektywu), jak na prawdziwym robocie (oś kol 53 cm od taga).
+    -->
+    <link name="stacja_link">
+      <visual name="stacja_visual">
+        <geometry>
+          <mesh><uri>meshes/stacja.obj</uri></mesh>
+        </geometry>
+      </visual>
+
+      <!-- slupki -->
+      <collision name="slupek_tl"><pose>-0.161 0.210 0.100 0 0 0</pose>
+        <geometry><box><size>0.020 0.020 0.200</size></box></geometry></collision>
+      <collision name="slupek_tp"><pose>-0.161 -0.210 0.100 0 0 0</pose>
+        <geometry><box><size>0.020 0.020 0.200</size></box></geometry></collision>
+      <collision name="slupek_pl"><pose>0.259 0.210 0.100 0 0 0</pose>
+        <geometry><box><size>0.020 0.020 0.200</size></box></geometry></collision>
+      <collision name="slupek_pp"><pose>0.259 -0.210 0.100 0 0 0</pose>
+        <geometry><box><size>0.020 0.020 0.200</size></box></geometry></collision>
+
+      <!-- belki boczne i poprzeczka z przodu -->
+      <collision name="belka_l"><pose>0.049 0.210 0.146 0 0 0</pose>
+        <geometry><box><size>0.400 0.020 0.020</size></box></geometry></collision>
+      <collision name="belka_p"><pose>0.049 -0.210 0.146 0 0 0</pose>
+        <geometry><box><size>0.400 0.020 0.020</size></box></geometry></collision>
+      <collision name="poprzeczka"><pose>0.259 0 0.146 0 0 0</pose>
+        <geometry><box><size>0.020 0.400 0.020</size></box></geometry></collision>
+
+      <!-- polki pod rame platformy -->
+      <collision name="polka_l"><pose>0.049 0.175 0.170 0 0 0</pose>
+        <geometry><box><size>0.400 0.050 0.010</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface></collision>
+      <collision name="polka_p"><pose>0.049 -0.175 0.170 0 0 0</pose>
+        <geometry><box><size>0.400 0.050 0.010</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface></collision>
+
+      <!-- prowadnice boczne (skos wspornika) -->
+      <collision name="prowadnica_l"><pose>0.049 0.1915 0.1825 0 0 0</pose>
+        <geometry><box><size>0.400 0.017 0.015</size></box></geometry></collision>
+      <collision name="prowadnica_p"><pose>0.049 -0.1915 0.1825 0 0 0</pose>
+        <geometry><box><size>0.400 0.017 0.015</size></box></geometry></collision>
+
+      <!-- tabliczka pod tag: plytka za tagiem i stopka -->
+      <visual name="tabliczka_visual">
+        <pose>0.537 0 0.060 0 0 0</pose>
+        <geometry><box><size>0.005 0.120 0.120</size></box></geometry>
+        <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>0.9 0.9 0.9 1</diffuse></material>
+      </visual>
+      <collision name="tabliczka">
+        <pose>0.537 0 0.060 0 0 0</pose>
+        <geometry><box><size>0.005 0.120 0.120</size></box></geometry>
+      </collision>
+      <visual name="stopka_visual">
+        <pose>0.555 0 0.003 0 0 0</pose>
+        <geometry><box><size>0.040 0.120 0.006</size></box></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.3 0.3 0.3 1</diffuse></material>
+      </visual>
+
+      <!-- AprilTag 36h11 id 1 - widoczna strona patrzy w -x (na robota), jak w modelach apriltag_36h11_*.
+           Tekstura ma biala ramke (czarny kwadrat 320 z 400 px), wiec box 0.10 m daje czarny kwadrat
+           0.08 m = size z config/apriltag.yaml, jak wydrukowany tag na prawdziwym robocie.
+           (Stare modele apriltag_36h11_* maja box 0.08 = czarny 0.064 m i odleglosc zawyzona 1.25x.) -->
+      <visual name="tag_visual">
+        <pose>0.530 0 0.055 0 0 0</pose>
+        <geometry><box><size>0.005 0.10 0.10</size></box></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+          <specular>0.1 0.1 0.1 1</specular>
+          <pbr>
+            <metal>
+              <albedo_map>materials/textures/tag36_11_00001_400.png</albedo_map>
+              <roughness>0.9</roughness>
+              <metalness>0.0</metalness>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

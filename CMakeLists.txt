@@ -33,13 +33,14 @@ if(BUILD_TESTING)
 endif()
 
 install(
-  DIRECTORY config description launch maps meshes worlds
+  DIRECTORY config description launch maps meshes models worlds
   DESTINATION share/${PROJECT_NAME}
 )
 
 install(PROGRAMS
   scripts/detected_dock_pose_publisher.py
   scripts/dock_tour.py
+  scripts/platform_dropoff.py
   scripts/mpu6500_node.py
   scripts/lidar_toggle.py
   scripts/lift_joy.py

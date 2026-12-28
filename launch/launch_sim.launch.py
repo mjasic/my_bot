@@ -1,8 +1,9 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, ExecuteProcess, TimerAction, DeclareLaunchArgument
+from launch.actions import IncludeLaunchDescription, ExecuteProcess, TimerAction, DeclareLaunchArgument, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -21,21 +22,64 @@ def generate_launch_description():
         description='Gazebo world file'
     )
 
+    # platforma na plecach robota (lezy na szynach windy w pozycji dolnej)
+    platform_arg = DeclareLaunchArgument(
+        'platform', default_value='true',
+        description='Spawn platformy (models/platforma) na windzie robota'
+    )
+
     # =========================
     # GAZEBO
     # =========================
-    gazebo = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                get_package_share_directory('ros_gz_sim'),
-                'launch',
-                'gz_sim.launch.py'
-            )
-        ),
-        launch_arguments={
-            'gz_args': ['-r ', world_file]
-        }.items()
+    # headless:=true - sam serwer gz bez okna (kamera dalej renderuje, --headless-rendering przez EGL)
+    headless_arg = DeclareLaunchArgument(
+        'headless', default_value='false',
+        description='Gazebo bez GUI (tylko serwer)'
     )
+
+    def gazebo_launch(context):
+        headless = LaunchConfiguration('headless').perform(context).lower() in ('1', 'true')
+        args = '-r -s --headless-rendering ' if headless else '-r '
+        return [IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(
+                    get_package_share_directory('ros_gz_sim'),
+                    'launch',
+                    'gz_sim.launch.py'
+                )
+            ),
+            launch_arguments={
+                'gz_args': [args, world_file]
+            }.items()
+        )]
+
+    gazebo = OpaqueFunction(function=gazebo_launch)
+
+    # rtf:=N - docelowe przyspieszenie czasu symulacji (1.0 = czas rzeczywisty, 0 = tak szybko jak sie da).
+    # Krok fizyki zostaje 1 ms, zmienia sie tylko tempo (real_time_update_rate = 1000 * rtf).
+    rtf_arg = DeclareLaunchArgument(
+        'rtf', default_value='1.0',
+        description='Przyspieszenie czasu symulacji'
+    )
+
+    def set_rtf(context):
+        rtf = float(LaunchConfiguration('rtf').perform(context))
+        if rtf == 1.0:
+            return []
+        if rtf <= 0:
+            rtf = 1000.0  # gz traktuje 0 jako "bez zmian", wiec "bez limitu" = bardzo duzy RTF
+        rate = 1000.0 * rtf
+        return [ExecuteProcess(
+            cmd=['gz', 'service', '-s', '/world/empty/set_physics',
+                 '--reqtype', 'gz.msgs.Physics', '--reptype', 'gz.msgs.Boolean', '--timeout', '5000',
+                 '--req', f'max_step_size: 0.001, real_time_factor: {rtf}, '
+                          f'real_time_update_rate: {rate}, '
+                          # bez gravity gz zeruje grawitacje (pola nieustawione w wiadomosci = 0)
+                          'gravity: {x: 0, y: 0, z: -9.8}'],
+            output='screen'
+        )]
+
+    delayed_rtf = TimerAction(period=3.0, actions=[OpaqueFunction(function=set_rtf)])
 
     # =========================
     # ROBOT STATE PUBLISHER
@@ -172,6 +216,31 @@ def generate_launch_description():
     )
 
     # =========================
+    # SPAWN PLATFORMY - na szynach windy (wierzch 0.1362 w pozycji dolnej,
+    # wierzcholek rowka plozy 0.011 nad jej spodem), 3 mm zapasu na opadniecie
+    # =========================
+    spawn_platform = ExecuteProcess(
+        cmd=[
+            'bash',
+            '-c',
+            f'''
+            gz service -s /world/empty/create \
+              --reqtype gz.msgs.EntityFactory \
+              --reptype gz.msgs.Boolean \
+              --timeout 5000 \
+              --req 'sdf_filename: "{pkg_share}/models/platforma/model.sdf", name: "platforma", pose: {{position: {{x: 0.0, y: 0.0, z: 0.128}}}}'
+            '''
+        ],
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('platform'))
+    )
+
+    delayed_spawn_platform = TimerAction(
+        period=4.0,
+        actions=[spawn_platform]
+    )
+
+    # =========================
     # CONTROLLER SPAWNERS
     # =========================
     diff_drive_spawner = Node(
@@ -216,12 +285,17 @@ def generate_launch_description():
 
     return LaunchDescription([
         world_arg,
+        platform_arg,
+        headless_arg,
+        rtf_arg,
         gazebo,
+        delayed_rtf,
         rsp,
         joystick,
         bridge,
         image_bridge,
         delayed_spawn,
+        delayed_spawn_platform,
         delayed_controllers,
         lift_joy,
         lift_sim,
