@@ -41,6 +41,8 @@ install(PROGRAMS
   scripts/detected_dock_pose_publisher.py
   scripts/dock_tour.py
   scripts/platform_dropoff.py
+  scripts/sim_dropoff_test.sh
+  scripts/sim_dropoff_parallel.sh
   scripts/mpu6500_node.py
   scripts/lidar_toggle.py
   scripts/lift_joy.py

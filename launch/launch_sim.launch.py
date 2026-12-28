@@ -31,17 +31,32 @@ def generate_launch_description():
     # =========================
     # GAZEBO
     # =========================
-    # headless:=true - sam serwer gz bez okna. Renderuje przez GLX na biezacym ekranie (wymaga DISPLAY).
-    # NIE dodawac --headless-rendering: przez EGL na nouveau/Intel gpu_lidar gubi czesc obiektow
-    # (45 zamiast 119 trafien), AMCL odplywa o 0.4 m i dokowanie sie nie udaje (2026-12-28).
+    # headless:=true - sam serwer gz bez okna. Z gpu:=false renderuje przez GLX na biezacym ekranie
+    # (wymaga DISPLAY) - EGL na Intel/nouveau gubil obiekty w gpu_lidar (45 zamiast 119 trafien).
     headless_arg = DeclareLaunchArgument(
         'headless', default_value='false',
         description='Gazebo bez GUI (tylko serwer)'
     )
 
+    # gpu:=true (domyslnie) - laptop ma PRIME on-demand, bez tych zmiennych gz renderuje na Intel iGPU.
+    # Dotyczy tylko procesu gz (kamera, gpu_lidar, okno). Wymaga sterownika nvidia (od 2026-12-28).
+    gpu_arg = DeclareLaunchArgument(
+        'gpu', default_value='true',
+        description='Renderowanie Gazebo na karcie NVIDIA (PRIME offload)'
+    )
+
     def gazebo_launch(context):
         headless = LaunchConfiguration('headless').perform(context).lower() in ('1', 'true')
+        gpu = LaunchConfiguration('gpu').perform(context).lower() in ('1', 'true')
         args = '-r -s ' if headless else '-r '
+        if gpu:
+            # z NVIDIA renderowanie EGL jest poprawne (119 trafien lidaru jak w GUI), wiec headless
+            # nie potrzebuje ekranu (DISPLAY) - dziala tez przez SSH
+            if headless:
+                args += '--headless-rendering '
+            os.environ['__NV_PRIME_RENDER_OFFLOAD'] = '1'
+            os.environ['__GLX_VENDOR_LIBRARY_NAME'] = 'nvidia'
+            os.environ['__EGL_VENDOR_LIBRARY_FILENAMES'] = '/usr/share/glvnd/egl_vendor.d/10_nvidia.json'
         return [IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(
@@ -57,24 +72,32 @@ def generate_launch_description():
 
     gazebo = OpaqueFunction(function=gazebo_launch)
 
-    # rtf:=N - docelowe przyspieszenie czasu symulacji (1.0 = czas rzeczywisty, 0 = tak szybko jak sie da).
-    # Krok fizyki zostaje 1 ms, zmienia sie tylko tempo (real_time_update_rate = 1000 * rtf).
+    # rtf:=N - docelowe przyspieszenie czasu (1.0 = czas rzeczywisty, 0 = tak szybko jak sie da).
+    # step:=S - krok fizyki [s], domyslnie 0.001. Gazebo robi ok. 2000 krokow/s niezaleznie od
+    # karty (jeden watek fizyki), wiec maks. tempo ~ 2000 * step: 1 ms -> ok. 2x, 2 ms -> 3.9x,
+    # 4 ms -> 7.7x (pomiar 2026-12-28, sama sim). Wiekszy krok = mniej dokladne kontakty.
     rtf_arg = DeclareLaunchArgument(
         'rtf', default_value='1.0',
-        description='Przyspieszenie czasu symulacji'
+        description='Przyspieszenie czasu symulacji (0 = bez limitu)'
+    )
+    step_arg = DeclareLaunchArgument(
+        'step', default_value='0.001',
+        description='Krok fizyki [s]'
     )
 
     def set_rtf(context):
         rtf = float(LaunchConfiguration('rtf').perform(context))
-        if rtf == 1.0:
+        step = float(LaunchConfiguration('step').perform(context))
+        if rtf == 1.0 and step == 0.001:
             return []
         if rtf <= 0:
-            rtf = 1000.0  # gz traktuje 0 jako "bez zmian", wiec "bez limitu" = bardzo duzy RTF
-        rate = 1000.0 * rtf
+            rtf, rate = 1000.0, 0.0  # rate 0 = bez limitu (rtf 0 gz traktuje jako "bez zmian")
+        else:
+            rate = rtf / step
         return [ExecuteProcess(
             cmd=['gz', 'service', '-s', '/world/empty/set_physics',
                  '--reqtype', 'gz.msgs.Physics', '--reptype', 'gz.msgs.Boolean', '--timeout', '5000',
-                 '--req', f'max_step_size: 0.001, real_time_factor: {rtf}, '
+                 '--req', f'max_step_size: {step}, real_time_factor: {rtf}, '
                           f'real_time_update_rate: {rate}, '
                           # bez gravity gz zeruje grawitacje (pola nieustawione w wiadomosci = 0)
                           'gravity: {x: 0, y: 0, z: -9.8}'],
@@ -195,18 +218,21 @@ def generate_launch_description():
     # =========================
     # SPAWN ROBOT
     # =========================
+    # osobne pliki dla kazdej instancji (rownolegle sim z roznym GZ_PARTITION)
+    robot_tmp = f"/tmp/robot_{os.environ.get('GZ_PARTITION', 'default')}"
+
     spawn_robot = ExecuteProcess(
         cmd=[
             'bash',
             '-c',
             f'''
-            xacro {pkg_share}/description/robot.urdf.xacro sim_mode:=true > /tmp/robot.urdf &&
-            gz sdf -p /tmp/robot.urdf > /tmp/robot.sdf &&
+            xacro {pkg_share}/description/robot.urdf.xacro sim_mode:=true > {robot_tmp}.urdf &&
+            gz sdf -p {robot_tmp}.urdf > {robot_tmp}.sdf &&
             gz service -s /world/empty/create \
               --reqtype gz.msgs.EntityFactory \
               --reptype gz.msgs.Boolean \
               --timeout 5000 \
-              --req 'sdf_filename: "/tmp/robot.sdf", name: "robot"'
+              --req 'sdf_filename: "{robot_tmp}.sdf", name: "robot"'
             '''
         ],
         output='screen'
@@ -289,7 +315,9 @@ def generate_launch_description():
         world_arg,
         platform_arg,
         headless_arg,
+        gpu_arg,
         rtf_arg,
+        step_arg,
         gazebo,
         delayed_rtf,
         rsp,
