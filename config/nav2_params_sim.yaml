@@ -258,8 +258,8 @@ behavior_server:
     transform_tolerance: 0.1
     simulate_ahead_time: 2.0
     max_rotational_vel: 1.0
-    min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+    min_rotational_vel: 0.1  # male poprawki kata przed stacja (0.4 przestrzelalo o 4 st.)
+    rotational_acc_lim: 0.5
 
 waypoint_follower:
   ros__parameters:
@@ -346,13 +346,13 @@ docking_server:
     dock_approach_timeout: 60.0
     undock_linear_tolerance: 0.05
     undock_angular_tolerance: 0.1
-    max_retries: 3
+    max_retries: 0  # jak na prawdziwym robocie: retry cofa na slepo (2026-12-29 zrzucil palete o stacje)
     base_frame: "base_link"
     fixed_frame: "odom"
     dock_backwards: false
     dock_prestaging_tolerance: 0.5
 
-    docks: ['home_dock', 'stacja_1']
+    docks: ['home_dock', 'stacja_1', 'stacja_1_przed']
     home_dock:  # tag id 0 (dock_tag) na box_1
       type: 'simple_charging_dock'
       frame: map
@@ -360,9 +360,13 @@ docking_server:
     stacja_1:  # stacja do odstawiania platformy, tag id 1 (dock_tag_1) na tabliczce 0.53 m przed robotem
       type: 'platform_station'
       frame: map
-      pose: [1.755, 2.034, 3.14159]
+      pose: [1.855, 2.034, 3.14159]
+    stacja_1_przed:  # punkt kontrolny 0.9 m przed stacja (ten sam tag) - patrz platform_dropoff.py
+      type: 'platform_station_pre'
+      frame: map
+      pose: [2.755, 2.034, 3.14159]
 
-    dock_plugins: ['simple_charging_dock', 'platform_station']
+    dock_plugins: ['simple_charging_dock', 'platform_station', 'platform_station_pre']
     simple_charging_dock:
       plugin: 'opennav_docking::SimpleChargingDock'
       docking_threshold:  0.08
@@ -390,7 +394,23 @@ docking_server:
       use_stall_detection: false
 
       external_detection_timeout: 1.0
-      external_detection_translation_x: -0.53
+      external_detection_translation_x: -0.526  # tag 0.53 m, robot staje ok. 4 mm za wczesnie (2026-12-29)
+      external_detection_translation_y: 0.0
+      external_detection_rotation_roll: -1.57
+      external_detection_rotation_pitch: 1.57
+      external_detection_rotation_yaw: 0.0
+      filter_coef: 0.1
+
+    platform_station_pre:  # jak platform_station, ale 0.9 m wczesniej
+      plugin: 'opennav_docking::SimpleChargingDock'
+      docking_threshold: 0.02
+      staging_x_offset: -0.35
+      use_external_detection_pose: true
+      use_battery_status: false
+      use_stall_detection: false
+
+      external_detection_timeout: 1.0
+      external_detection_translation_x: -1.426
       external_detection_translation_y: 0.0
       external_detection_rotation_roll: -1.57
       external_detection_rotation_pitch: 1.57

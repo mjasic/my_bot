@@ -315,11 +315,11 @@
     </include>
     <!-- stacja do odstawiania platformy (dock stacja_1) przy wschodniej scianie box (x=1.2025).
          Uklad stacji = base_link zadokowanego robota (robot patrzy w -X), tag id 1 na tabliczce
-         0.53 m przed nim - x 1.225, tabliczka 1.5 cm od sciany. -->
+         0.53 m przed nim - x 1.325, boczne tagi 10 cm dalej (dlatego stacja 11.5 cm od sciany). -->
     <include>
       <uri>file:///home/mjasic/dev_ws/src/my_bot/models/stacja_platformy</uri>
       <name>stacja_platformy</name>
-      <pose>1.755 2.034 0 0 0 3.14159</pose>
+      <pose>1.855 2.034 0 0 0 3.14159</pose>
     </include>
     <light name='sun' type='directional'>
       <pose>0 0 10 0 0 0</pose>

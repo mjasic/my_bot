@@ -249,9 +249,9 @@
     <!--
     Podnosnik (2 silowniki liniowe), skok 0.030 m w gore.
     Mesh podnosnik_dol.obj jest w ukladzie base_link (pozycja dolna), wiec joint ma origin 0.
-    Model ROBOT2 - gorna rama 0.302 x 0.240 (z 0.099-0.119), na niej 2 szyny klinowe
+    Model ROBOT3 (szyny) - gorna rama 0.302 x 0.240 (z 0.099-0.119), na niej 2 szyny klinowe
     y 0.090-0.120 z kazdej strony, wierzch 0.1362 m w pozycji dolnej (0.1662 w gornej).
-    Na szynach lezy platforma (rowek V w plozach), models/platforma.
+    Szyny +-0.1206 m w x, konce sciete 45 st. - rowek V w palecie jest zamkniety, wiec paleta nie jezdzi przod/tyl.
     W symulacji joint przesuwny sterowany predkoscia (lift_cont, scripts/lift_sim.py).
     Na prawdziwym robocie joint staly (brak odczytu pozycji), lift_up wybiera pozycje do RViz.
     -->
@@ -287,26 +287,59 @@
             </geometry>
         </visual>
 
-        <!-- kolizja gornej ramy i szyn klinowych (na szynach lezy platforma) -->
+        <!-- kolizja ramy i szyn klinowych z CAD ROBOT3 - skosy 45 st. takze na koncach (blokuja palete w x),
+             cofniete o 0.3 mm (w CAD luz szyna-rowek na bokach wynosi 0) -->
         <collision name="lift_rama">
-            <origin xyz="0 0 0.109" rpy="0 0 0"/>
-            <geometry>
-                <box size="0.302 0.240 0.020"/>
-            </geometry>
+            <origin xyz="0.00000 0.00000 0.10920" rpy="0.00000 0.00000 0"/>
+            <geometry><box size="0.30120 0.24000 0.02000"/></geometry>
         </collision>
-
-        <collision name="lift_szyna_l">
-            <origin xyz="0 0.105 0.1276" rpy="0 0 0"/>
-            <geometry>
-                <box size="0.262 0.030 0.0172"/>
-            </geometry>
+        <collision name="lift_szyna_l_spod">
+            <origin xyz="0.00000 0.10500 0.12170" rpy="0.00000 0.00000 0"/>
+            <geometry><box size="0.24120 0.03000 0.00500"/></geometry>
         </collision>
-
-        <collision name="lift_szyna_p">
-            <origin xyz="0 -0.105 0.1276" rpy="0 0 0"/>
-            <geometry>
-                <box size="0.262 0.030 0.0172"/>
-            </geometry>
+        <collision name="lift_szyna_l_rdzen">
+            <origin xyz="0.00000 0.10500 0.13020" rpy="0.00000 0.00000 0"/>
+            <geometry><box size="0.21720 0.00500 0.01200"/></geometry>
+        </collision>
+        <collision name="lift_szyna_l_skos_w">
+            <origin xyz="0.00000 0.09710 0.12910" rpy="0.78540 0.00000 0"/>
+            <geometry><box size="0.21720 0.01637 0.00250"/></geometry>
+        </collision>
+        <collision name="lift_szyna_l_skos_z">
+            <origin xyz="0.00000 0.11290 0.12910" rpy="-0.78540 0.00000 0"/>
+            <geometry><box size="0.21720 0.01637 0.00250"/></geometry>
+        </collision>
+        <collision name="lift_szyna_l_skos_t">
+            <origin xyz="-0.11350 0.10500 0.12910" rpy="0.00000 -0.78540 0"/>
+            <geometry><box size="0.01637 0.00500 0.00250"/></geometry>
+        </collision>
+        <collision name="lift_szyna_l_skos_p">
+            <origin xyz="0.11350 0.10500 0.12910" rpy="0.00000 0.78540 0"/>
+            <geometry><box size="0.01637 0.00500 0.00250"/></geometry>
+        </collision>
+        <collision name="lift_szyna_p_spod">
+            <origin xyz="0.00000 -0.10500 0.12170" rpy="0.00000 0.00000 0"/>
+            <geometry><box size="0.24120 0.03000 0.00500"/></geometry>
+        </collision>
+        <collision name="lift_szyna_p_rdzen">
+            <origin xyz="0.00000 -0.10500 0.13020" rpy="0.00000 0.00000 0"/>
+            <geometry><box size="0.21720 0.00500 0.01200"/></geometry>
+        </collision>
+        <collision name="lift_szyna_p_skos_w">
+            <origin xyz="0.00000 -0.09710 0.12910" rpy="-0.78540 0.00000 0"/>
+            <geometry><box size="0.21720 0.01637 0.00250"/></geometry>
+        </collision>
+        <collision name="lift_szyna_p_skos_z">
+            <origin xyz="0.00000 -0.11290 0.12910" rpy="0.78540 0.00000 0"/>
+            <geometry><box size="0.21720 0.01637 0.00250"/></geometry>
+        </collision>
+        <collision name="lift_szyna_p_skos_t">
+            <origin xyz="-0.11350 -0.10500 0.12910" rpy="0.00000 -0.78540 0"/>
+            <geometry><box size="0.01637 0.00500 0.00250"/></geometry>
+        </collision>
+        <collision name="lift_szyna_p_skos_p">
+            <origin xyz="0.11350 -0.10500 0.12910" rpy="0.00000 0.78540 0"/>
+            <geometry><box size="0.01637 0.00500 0.00250"/></geometry>
         </collision>
 
         <xacro:inertial_box mass="0.6" x="0.302" y="0.240" z="0.020">
@@ -315,8 +348,8 @@
     </link>
 
     <gazebo reference="lift">
-        <mu1>0.8</mu1>
-        <mu2>0.8</mu2>
+        <mu1>0.35</mu1>
+        <mu2>0.35</mu2>
     </gazebo>
 
 </robot>

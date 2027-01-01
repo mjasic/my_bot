@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Pad -> podnosnik. Os krzyzaka (domyslnie 7): +1 = gora, -1 = dol, 0 = stop.
 
-Publikuje std_msgs/Int16 (PWM) na /lift_cmd z czestotliwoscia 20 Hz.
-Zabezpieczenie: jesli /joy nie przychodzi dluzej niz joy_timeout, wysyla 0.
+Publikuje std_msgs/Int16 (PWM) na /lift_cmd z czestotliwoscia 20 Hz, dopoki krzyzak jest wcisniety,
+a po puszczeniu STOP (0) jeszcze przez stop_time. Potem milczy: ciagle zera mieszaly sie z komendami
+misji (platform_dropoff.py) i winda jechala tylko przez czesc czasu.
+Zabezpieczenie: jesli /joy nie przychodzi dluzej niz joy_timeout, traktuje krzyzak jak puszczony.
 Wymaga, zeby joy_node powtarzal wiadomosci (parametr autorepeat_rate).
 """
 
@@ -18,12 +20,15 @@ class LiftJoy(Node):
         self.declare_parameter('axis', 7)
         self.declare_parameter('pwm', 255)
         self.declare_parameter('joy_timeout', 0.5)
+        self.declare_parameter('stop_time', 0.5)  # s wysylania STOP po puszczeniu krzyzaka
 
         self.axis = self.get_parameter('axis').value
         self.pwm = int(self.get_parameter('pwm').value)
         self.joy_timeout = self.get_parameter('joy_timeout').value
 
         self.value = 0.0
+        self.stop_ticks = round(float(self.get_parameter('stop_time').value) / 0.05)
+        self.stops_left = 0
         self.last_joy = None
         self.last_cmd = None
 
@@ -51,6 +56,12 @@ class LiftJoy(Node):
             self.last_cmd = cmd
             self.get_logger().info({0: 'Podnosnik: STOP'}.get(
                 cmd, 'Podnosnik: GORA' if cmd > 0 else 'Podnosnik: DOL'))
+        if cmd != 0:
+            self.stops_left = self.stop_ticks
+        elif self.stops_left > 0:
+            self.stops_left -= 1
+        else:
+            return
         self.pub.publish(Int16(data=cmd))
 
 

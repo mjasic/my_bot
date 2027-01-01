@@ -1,7 +1,7 @@
 #!/bin/bash
 # Jeden test misji odstawienia platformy w symulacji headless (osobna instancja).
 #
-#   scripts/sim_dropoff_test.sh [-i ID] [-r RTF] [-s KROK_FIZYKI] [-m MISJE] [-o KATALOG_LOGOW] [-t TIMEOUT_S]
+#   scripts/sim_dropoff_test.sh [-i ID] [-r RTF] [-s KROK_FIZYKI] [-m MISJE] [-o KATALOG_LOGOW] [-t TIMEOUT_S] [-k KROKI]
 #
 # -m MISJE: kilka misji w jednej instancji (start Gazebo + Nav2 ok. 40 s robi sie raz). Miedzy
 # misjami robot i platforma sa przestawiane na start (gz set_pose) i AMCL dostaje initialpose.
@@ -10,12 +10,21 @@
 # testow moze isc rownolegle (scripts/sim_dropoff_parallel.sh) i nie widzi sie nawzajem
 # ani symulacji uzytkownika. Na koncu wypisuje jedna linie WYNIK i sprzata swoje procesy.
 #
-# Sukces = misja zakonczona i platforma lezy na stacji: <= 2 cm od pozycji z CAD
-# (x 1.756, y 2.034 w swiecie obstacles), z 0.146 +- 5 mm.
+# -k KROKI: parametr mission dla platform_dropoff.py, np. dropoff,pickup,dropoff (ostatni krok: dropoff).
+#
+# -y BLAD: sztuczny blad AMCL w bok [m] (initialpose y) - test szukania taga w staging.
+#
+# -p NAZWA:=WARTOSC: dodatkowy parametr platform_dropoff.py (mozna kilka razy).
+#
+# -b true|false: pozycja stacji z 3 tagow (domyslnie) albo tylko ze srodkowego.
+# Prawdziwy blad robota po zadokowaniu (gz, uklad stacji: przod, bok w lewo, kat) - linie BLAD w wynik.txt.
+#
+# Sukces = misja zakonczona i paleta siedzi w kieszeniach stacji (skosy 45 st. ja centruja):
+# <= 3 mm od pozycji z CAD (x 1.8556, y 2.034 w swiecie obstacles), z 0.140 +- 1.5 mm.
 
-ID=0; RTF=1.0; STEP=0.001; M=1; OUT=""; TMO=300
-while getopts "i:r:s:m:o:t:" o; do
-  case $o in i) ID=$OPTARG;; r) RTF=$OPTARG;; s) STEP=$OPTARG;; m) M=$OPTARG;; o) OUT=$OPTARG;; t) TMO=$OPTARG;; *) exit 2;; esac
+EXTRA=(); BLAD_Y=0; BUNDLE=true; ID=0; RTF=1.0; STEP=0.001; M=1; OUT=""; TMO=300; STEPS=dropoff
+while getopts "i:r:s:m:o:t:k:b:y:p:" o; do
+  case $o in i) ID=$OPTARG;; r) RTF=$OPTARG;; s) STEP=$OPTARG;; m) M=$OPTARG;; o) OUT=$OPTARG;; t) TMO=$OPTARG;; k) STEPS=$OPTARG;; y) BLAD_Y=$OPTARG;; p) EXTRA+=(-p "$OPTARG");; b) BUNDLE=$OPTARG;; *) exit 2;; esac
 done
 OUT=${OUT:-/tmp/my_bot_test_$ID}
 mkdir -p "$OUT"
@@ -46,7 +55,7 @@ result() {  # blad startu - jedna linia za wszystkie misje
 }
 
 T0=$(date +%s)
-start sim.log ros2 launch my_bot launch_sim.launch.py headless:=true rtf:=$RTF step:=$STEP
+start sim.log ros2 launch my_bot launch_sim.launch.py headless:=true rtf:=$RTF step:=$STEP tag_bundle:=$BUNDLE
 until grep -a -q "activated joint_broad" "$OUT/sim.log" || (( $(date +%s) - T0 > 120 )); do sleep 1; done
 grep -a -q "activated joint_broad" "$OUT/sim.log" || result "BLAD start symulacji"
 sleep 3
@@ -54,7 +63,7 @@ sleep 3
 start nav.log ros2 launch my_bot nav_sim.launch.py rviz:=false
 for i in $(seq 1 60); do
   ros2 topic pub --once -w 1 /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
-    "{header: {frame_id: map}, pose: {pose: {orientation: {w: 1.0}}, covariance: [0.05,0,0,0,0,0, 0,0.05,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0.03]}}" >/dev/null 2>&1
+    "{header: {frame_id: map}, pose: {pose: {position: {y: $BLAD_Y}, orientation: {w: 1.0}}, covariance: [0.05,0,0,0,0,0, 0,0.05,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0.03]}}" >/dev/null 2>&1
   grep -a -q "Setting pose" "$OUT/nav.log" && break
   sleep 1
 done
@@ -64,7 +73,7 @@ until [ "$(grep -a -c 'Managed nodes are active' "$OUT/nav.log")" -ge 2 ] || gre
 
 initpose() {
   ros2 topic pub --once -w 1 /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
-    "{header: {frame_id: map}, pose: {pose: {orientation: {w: 1.0}}, covariance: [0.05,0,0,0,0,0, 0,0.05,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0.03]}}" >/dev/null 2>&1
+    "{header: {frame_id: map}, pose: {pose: {position: {y: $BLAD_Y}, orientation: {w: 1.0}}, covariance: [0.05,0,0,0,0,0, 0,0.05,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0.03]}}" >/dev/null 2>&1
 }
 
 setpose() {  # setpose <model> <x> <y> <z> - yaw 0
@@ -77,6 +86,12 @@ RTF_REAL=$(timeout 6 gz topic -e -t /stats -n 3 | grep real_time_factor | tail -
 for ((k = 1; k <= M; k++)); do
   if (( k > 1 )); then
     # reset sceny: robot na start, platforma na szynach opuszczonej windy (jak spawn w launch_sim)
+    # po nieudanej misji winda bywa w gorze - paleta postawiona na 0.128 wpadalaby w szyny
+    timeout 7 ros2 topic pub -r 20 /lift_cmd std_msgs/msg/Int16 "{data: -255}" >/dev/null 2>&1
+    # misja konczy w punkcie kontrolnym; docking_server liczy z odom (nie wie o teleportacji) i zglosilby
+    # "juz zadokowano" - wiec odjazd kawalek do tylu przed przestawieniem
+    timeout 6 ros2 topic pub -w 1 -r 20 /cmd_vel_docking geometry_msgs/msg/TwistStamped "{twist: {linear: {x: -0.15}}}" >/dev/null 2>&1
+    sleep 2  # robot musi stac (inaczej po przestawieniu toczy sie 1-1.5 cm i paleta laduje krzywo na szynach)
     setpose robot 0 0 0
     sleep 1
     setpose platforma 0 0 0.128
@@ -91,7 +106,24 @@ for ((k = 1; k <= M; k++)); do
     sleep 2
   fi
   T1=$(date +%s.%N)
-  timeout "$TMO" ros2 run my_bot platform_dropoff.py --ros-args -p use_sim_time:=true > "$OUT/mission_$k.log" 2>&1
+  timeout "$TMO" ros2 run my_bot platform_dropoff.py --ros-args -p use_sim_time:=true -p mission:=$STEPS -p measure_pause:=2.0 "${EXTRA[@]}" > "$OUT/mission_$k.log" 2>&1 &
+  MPID=$!
+  SEEN=0
+  while kill -0 $MPID 2>/dev/null; do  # po kazdym dokowaniu robot stoi 2 s - odczyt prawdziwej pozycji
+    N=$(grep -a -c "Pozycja z taga" "$OUT/mission_$k.log")
+    if (( N > SEEN )); then
+      SEEN=$N
+      RP=$(timeout 2 gz model -m robot -p 2>/dev/null | grep -A2 'Pose' | tail -2 | tr -d '[]' | xargs)
+      TAG=$(grep -a "Pozycja z taga" "$OUT/mission_$k.log" | tail -1 | sed 's/.*Pozycja z taga: //')
+      python3 -c "
+import math
+x,y,z,r,p,w=map(float,'$RP'.split())
+a=w%(2*math.pi)-math.pi
+print(f'BLAD id=$ID misja=$k proba=$N zestaw=$BUNDLE przod={-(x-1.855)*1000:+.1f}mm bok={-(y-2.034)*1000:+.1f}mm kat={math.degrees(a):+.2f}st | z taga: $TAG')" | tee -a "$OUT/wynik.txt"
+    fi
+    sleep 0.2
+  done
+  wait $MPID
   MRC=$?
   T2=$(date +%s.%N)
   DT=$(echo "$T2 - $T1" | bc | xargs printf "%.0f")
@@ -106,8 +138,8 @@ for ((k = 1; k <= M; k++)); do
   EVAL=$(python3 -c "
 import math
 x,y,z=$PX,$PY,$PZ
-d=math.hypot(x-1.756,y-2.034)
-ok=d<=0.02 and abs(z-0.146)<=0.005
+d=math.hypot(x-1.8556,y-2.034)
+ok=d<=0.003 and abs(z-0.140)<=0.0015
 print(('OK' if ok else 'ZLE')+f' platforma_odchylka={d*100:.1f}cm z={z:.3f}')" 2>/dev/null || echo "ZLE brak_pozy_platformy")
 
   if [ $MRC -eq 0 ]; then

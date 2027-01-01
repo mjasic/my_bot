@@ -85,11 +85,11 @@ class DockTour(Node):
         self.get_logger().info(f'tag_frame -> {tag}: {"OK" if ok else "BLAD"}')
         return ok
 
-    def dock(self, dock_id):
+    def dock(self, dock_id, navigate=True):
         g = DockRobot.Goal()
         g.use_dock_id = True
         g.dock_id = dock_id
-        g.navigate_to_staging_pose = True
+        g.navigate_to_staging_pose = navigate
         t0 = time.monotonic()
         r = self.run_action(self.dock_ac, g, f'dock {dock_id}')
         dt = time.monotonic() - t0

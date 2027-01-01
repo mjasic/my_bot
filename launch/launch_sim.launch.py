@@ -6,6 +6,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -20,6 +21,12 @@ def generate_launch_description():
         'world',
         default_value=os.path.join(pkg_share, 'worlds', 'obstacles.world.sdf'),
         description='Gazebo world file'
+    )
+
+    # pozycja stacji z 3 tagow naraz (true) albo tylko ze srodkowego (false)
+    tag_bundle_arg = DeclareLaunchArgument(
+        'tag_bundle', default_value='true',
+        description='Pozycja docka ze wszystkich tagow stacji'
     )
 
     # platforma na plecach robota (lezy na szynach windy w pozycji dolnej)
@@ -206,6 +213,7 @@ def generate_launch_description():
             'use_sim_time': True,
             'camera_frame': 'camera_link_optical',
             'tag_frame': 'dock_tag',
+            'bundle': ParameterValue(LaunchConfiguration('tag_bundle'), value_type=bool),
         }],
         output='screen'
     )
@@ -314,6 +322,7 @@ def generate_launch_description():
     return LaunchDescription([
         world_arg,
         platform_arg,
+        tag_bundle_arg,
         headless_arg,
         gpu_arg,
         rtf_arg,

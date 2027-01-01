@@ -48,6 +48,9 @@ bt_navigator:
     wait_for_service_timeout: 1000
     action_server_result_timeout: 900.0
     navigators: ["navigate_to_pose", "navigate_through_poses"]
+    # Nowa trasa tylko gdy stara jest nieprzejezdna. Przy przeliczaniu co 1 s robot obracajacy sie przy celu
+    # wychodzil z tolerancji pozycji i cofal obrot o ok. 85 st. (nagranie 2027-01-01)
+    default_nav_to_pose_bt_xml: "/opt/ros/jazzy/share/nav2_bt_navigator/behavior_trees/navigate_w_recovery_and_replanning_only_if_path_becomes_invalid.xml"
     navigate_to_pose:
       plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
     navigate_through_poses:
@@ -79,8 +82,8 @@ controller_server:
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.35
+      xy_goal_tolerance: 0.10  # 0.25/0.35 - krzywy start przed dockiem, tag wypadal z kadru (2027-01-01)
+      yaw_goal_tolerance: 0.15
     FollowPath:
       plugin: "nav2_rotation_shim_controller::RotationShimController"
       primary_controller: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
@@ -332,25 +335,25 @@ docking_server:
     base_frame: "base_link"
     fixed_frame: "odom"
     dock_backwards: false
-    dock_prestaging_tolerance: 0.5
+    dock_prestaging_tolerance: 0.1  # 0.5 - robot pomijal dojazd do staging i szukal taga z boku
 
     docks: ['home_dock']
     home_dock:
       type: 'simple_charging_dock'
       frame: map
-      pose: [-0.618, -0.063, -1.597]  # real_map2, zmierzone 2026-11-11 (robot zadokowany, obiektyw 27 cm od taga)
+      pose: [0.990, -0.958, -1.500]  # real_map2, tag przestawiony 2027-01-01 (wyliczone z taga i AMCL)
 
     dock_plugins: ['simple_charging_dock']
     simple_charging_dock:
       plugin: 'opennav_docking::SimpleChargingDock'
       docking_threshold: 0.03
-      staging_x_offset: -0.45  # za dockiem jest ok. 1 m miejsca do sciany
+      staging_x_offset: -0.70  # przy -0.45 robot nie zdazal sie wyprostowac (do 18 mm / 5.6 st., 2027-01-01)
       use_external_detection_pose: true
       use_battery_status: false
       use_stall_detection: false
 
       external_detection_timeout: 1.0
-      external_detection_translation_x: -0.53
+      external_detection_translation_x: -0.521  # cel 0.53 m od taga; robot stawal srednio 9 mm za wczesnie (2027-01-01)
       external_detection_translation_y: 0.0
       external_detection_rotation_roll: -1.57
       external_detection_rotation_pitch: 1.57
